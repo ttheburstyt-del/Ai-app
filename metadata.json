@@ -1,0 +1,6 @@
+{
+  "name": "Companion",
+  "description": "Playful, witty Hinglish AI companion with persistent long-term cloud memory and personal assistant capabilities.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

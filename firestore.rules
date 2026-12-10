@@ -1,0 +1,168 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidLanguageMode(val) {
+      return val is string && val in ['HINGLISH', 'ENGLISH', 'HINDI'];
+    }
+
+    function isValidConversationStyle(val) {
+      return val is string && val in ['AUTO', 'CASUAL', 'DEEP', 'TECHNICAL', 'EDUCATION', 'CREATIVE', 'SERIOUS'];
+    }
+
+    function isValidMemoryCategory(val) {
+      return val is string && val in [
+        'PERSONAL_PREFERENCES',
+        'IMPORTANT_DETAILS',
+        'ONGOING_PROJECTS',
+        'CONVERSATIONAL_CONTEXT'
+      ];
+    }
+
+    // Standalone validation helpers (called on both create and update)
+    function isValidCompanionProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.preferredName is string && data.preferredName.size() <= 60 &&
+             isValidLanguageMode(data.languageMode) &&
+             isValidConversationStyle(data.conversationStyle) &&
+             data.allowPlayfulNicknames is bool &&
+             data.autoMemoryEnabled is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidChatMessage(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.role is string && data.role in ['USER', 'COMPANION'] &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 12000 &&
+             isValidConversationStyle(data.mode) &&
+             (!('detectedTone' in data) || data.detectedTone == null ||
+               (data.detectedTone is string && data.detectedTone.size() <= 40)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidMemoryItem(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             isValidMemoryCategory(data.category) &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.detail is string && data.detail.size() >= 1 && data.detail.size() <= 600 &&
+             data.source is string && data.source in ['AUTO', 'MANUAL'] &&
+             data.pinned is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // User profile and preferences
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'preferredName', 'languageMode', 'conversationStyle',
+                         'allowPlayfulNicknames', 'autoMemoryEnabled', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'preferredName', 'languageMode', 'conversationStyle',
+                         'allowPlayfulNicknames', 'autoMemoryEnabled', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidCompanionProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidCompanionProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'preferredName', 'languageMode', 'conversationStyle',
+                           'allowPlayfulNicknames', 'autoMemoryEnabled', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Chronological conversation messages
+      match /messages/{messageId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(messageId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(messageId) &&
+                         incoming().keys().hasAll(['userId', 'role', 'content', 'mode', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'role', 'content', 'mode', 'detectedTone', 'createdAt']) &&
+                         isValidChatMessage(incoming(), userId);
+
+        // Messages are append-only; users can delete history but not alter past messages
+        allow update: if false;
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(messageId);
+      }
+
+      // Long-term memory entries
+      match /memories/{memoryId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(memoryId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(memoryId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'category', 'title', 'detail',
+                           'source', 'pinned', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'category', 'title', 'detail',
+                           'source', 'pinned', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidMemoryItem(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(memoryId) &&
+                         isValidMemoryItem(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           // Action 1: Edit memory content/category
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'category', 'title', 'detail', 'source', 'pinned', 'updatedAt'
+                           ]) ||
+                           // Action 2: Toggle pin state
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'pinned', 'updatedAt'
+                           ])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(memoryId);
+      }
+    }
+  }
+}

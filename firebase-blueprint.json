@@ -1,0 +1,170 @@
+{
+  "entities": {
+    "CompanionProfile": {
+      "title": "CompanionProfile",
+      "description": "User-specific preferences for Companion's language, conversation style, nickname consent, and automatic long-term memory extraction.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the profile owner."
+        },
+        "preferredName": {
+          "type": "string",
+          "description": "How Companion should address the user (0 to 60 characters)."
+        },
+        "languageMode": {
+          "type": "string",
+          "enum": ["HINGLISH", "ENGLISH", "HINDI"],
+          "description": "Preferred primary language mode."
+        },
+        "conversationStyle": {
+          "type": "string",
+          "enum": ["AUTO", "CASUAL", "DEEP", "TECHNICAL", "EDUCATION", "CREATIVE", "SERIOUS"],
+          "description": "Active adaptive response style mode."
+        },
+        "allowPlayfulNicknames": {
+          "type": "boolean",
+          "description": "Explicit user consent for occasional playful nicknames."
+        },
+        "autoMemoryEnabled": {
+          "type": "boolean",
+          "description": "Whether Companion automatically extracts long-term memories after conversations."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created; clients must submit FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last updated; clients must submit FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "preferredName",
+        "languageMode",
+        "conversationStyle",
+        "allowPlayfulNicknames",
+        "autoMemoryEnabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "A single conversational message exchanged between the user and Companion.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the message owner."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["USER", "COMPANION"],
+          "description": "Author of the message."
+        },
+        "content": {
+          "type": "string",
+          "description": "Text body of the message (1 to 12000 characters)."
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["AUTO", "CASUAL", "DEEP", "TECHNICAL", "EDUCATION", "CREATIVE", "SERIOUS"],
+          "description": "Conversation mode active when the message was created."
+        },
+        "detectedTone": {
+          "type": "string",
+          "description": "Optional short tone tag (0 to 40 characters)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the message was created; clients must submit FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "role",
+        "content",
+        "mode",
+        "createdAt"
+      ]
+    },
+    "MemoryItem": {
+      "title": "MemoryItem",
+      "description": "A persistent long-term memory remembered by Companion across conversations.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the memory owner."
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "PERSONAL_PREFERENCES",
+            "IMPORTANT_DETAILS",
+            "ONGOING_PROJECTS",
+            "CONVERSATIONAL_CONTEXT"
+          ],
+          "description": "Memory category aligned with Companion Long-Term Memory System."
+        },
+        "title": {
+          "type": "string",
+          "description": "Short descriptive memory title (1 to 120 characters)."
+        },
+        "detail": {
+          "type": "string",
+          "description": "Detailed remembered fact, preference, or project update (1 to 600 characters)."
+        },
+        "source": {
+          "type": "string",
+          "enum": ["AUTO", "MANUAL"],
+          "description": "Whether the memory was automatically extracted from conversation or added manually."
+        },
+        "pinned": {
+          "type": "boolean",
+          "description": "Whether this memory is pinned for priority recall."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the memory was created; clients must submit FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the memory was last updated; clients must submit FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "category",
+        "title",
+        "detail",
+        "source",
+        "pinned",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/CompanionProfile" },
+      "description": "Per-user Companion configuration and preferences."
+    },
+    "/users/{userId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Chronological conversation history between the authenticated user and Companion."
+    },
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/MemoryItem" },
+      "description": "Persistent long-term memory entries categorized across preferences, details, projects, and context."
+    }
+  }
+}

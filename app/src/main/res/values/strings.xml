@@ -1,0 +1,30 @@
+<resources>
+    <string name="app_name">Companion</string>
+    <string name="nav_chat">Chat</string>
+    <string name="nav_memory">Memory</string>
+    <string name="nav_persona">Companion</string>
+    <string name="auth_headline">Companion</string>
+    <string name="auth_subtitle">Witty Hinglish conversations, smart problem-solving, and cloud memory that actually remembers your world.</string>
+    <string name="auth_ai_disclosure">Fictional adult female AI companion • Transparent, respectful &amp; cloud-synced</string>
+    <string name="auth_sign_in_google">Continue with Google</string>
+    <string name="auth_signing_in">Signing you in…</string>
+    <string name="chat_input_placeholder">Kuch bhi bolo… Hinglish, English ya Hindi</string>
+    <string name="chat_send_cd">Send message</string>
+    <string name="chat_attach_photo_cd">Attach photo</string>
+    <string name="chat_remove_photo_cd">Remove attached photo</string>
+    <string name="chat_copy_message_cd">Copy message</string>
+    <string name="chat_spark_convo">Spark a convo</string>
+    <string name="memory_title">Long-Term Memory</string>
+    <string name="memory_subtitle">What Companion remembers across chats</string>
+    <string name="memory_add_fab">Add memory</string>
+    <string name="memory_search_placeholder">Search memories, projects, preferences…</string>
+    <string name="memory_empty_title">Memory vault is fresh</string>
+    <string name="memory_empty_body">Chat naturally and Companion will remember important details, preferences, and ongoing projects — or add one yourself anytime.</string>
+    <string name="persona_title">Companion Studio</string>
+    <string name="persona_sign_out">Sign out</string>
+    <string name="persona_clear_chat">Clear chat history</string>
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Forget</string>
+    <string name="action_retry">Retry</string>
+</resources>
